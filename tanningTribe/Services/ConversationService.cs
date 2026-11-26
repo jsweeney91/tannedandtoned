@@ -142,6 +142,43 @@ public partial class ConversationService(StoreDbContext db, ResendService resend
         }
     }
 
+    /// <summary>Re-fetches the body for inbound messages that were stored without one (e.g. the Resend fetch failed during the webhook).</summary>
+    public async Task BackfillMissingBodiesAsync(Conversation conversation)
+    {
+        var missing = conversation.Messages
+            .Where(m => m.Direction == MessageDirection.Inbound
+                && !string.IsNullOrEmpty(m.ResendEmailId)
+                && string.IsNullOrWhiteSpace(m.TextBody)
+                && string.IsNullOrWhiteSpace(m.HtmlBody))
+            .ToList();
+        if (missing.Count == 0)
+        {
+            return;
+        }
+
+        var changed = false;
+        foreach (var message in missing)
+        {
+            var email = await resend.GetReceivedAsync(message.ResendEmailId!);
+            if (email is null || (string.IsNullOrWhiteSpace(email.Text) && string.IsNullOrWhiteSpace(email.Html)))
+            {
+                continue;
+            }
+
+            message.TextBody = email.Text;
+            message.HtmlBody = email.Html;
+            message.MessageId ??= email.MessageId;
+            message.InReplyTo ??= email.InReplyTo;
+            changed = true;
+            logger.LogInformation("Backfilled body for message {Id} ({ResendId})", message.Id, message.ResendEmailId);
+        }
+
+        if (changed)
+        {
+            await db.SaveChangesAsync();
+        }
+    }
+
     private async Task<Conversation?> FindThreadAsync(string? inReplyTo, string fromAddress, string subject)
     {
         if (!string.IsNullOrWhiteSpace(inReplyTo))

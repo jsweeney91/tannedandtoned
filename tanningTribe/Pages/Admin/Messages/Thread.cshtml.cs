@@ -39,6 +39,7 @@ public class ThreadModel(StoreDbContext db, ConversationService conversations, R
             .ToDictionary(g => g.Key, g => g.Select(x => x.Info).ToList());
 
         Conversation = conversation;
+        await conversations.BackfillMissingBodiesAsync(conversation);
         await conversations.MarkReadAsync(conversation);
         return Page();
     }

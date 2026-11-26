@@ -48,9 +48,13 @@
                         <details class="mt-2"><summary class="small text-muted">Plain text</summary><pre class="wa-preview mb-0 mt-2">@m.TextBody</pre></details>
                     }
                 }
-                else
+                else if (!string.IsNullOrWhiteSpace(m.TextBody))
                 {
                     <pre class="wa-preview mb-0">@m.TextBody</pre>
+                }
+                else
+                {
+                    <p class="small text-muted fst-italic mb-0">No message content was received for this email.</p>
                 }
                 @if (Model.Attachments.TryGetValue(m.Id, out var atts) && atts.Count > 0)
                 {

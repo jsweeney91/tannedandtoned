@@ -86,17 +86,29 @@ public class ResendService(HttpClient http, IOptions<EmailSettings> options, ILo
     {
         try
         {
-            using var request = BuildRequest(HttpMethod.Get, $"emails/receiving/{Uri.EscapeDataString(emailId)}");
-            using var response = await http.SendAsync(request);
-            var body = await response.Content.ReadAsStringAsync();
-            if (!response.IsSuccessStatusCode)
+            for (var attempt = 0; ; attempt++)
             {
-                logger.LogWarning("Resend fetch received email failed ({Status}): {Body}", (int)response.StatusCode, body);
-                return null;
-            }
+                using var request = BuildRequest(HttpMethod.Get, $"emails/receiving/{Uri.EscapeDataString(emailId)}");
+                using var response = await http.SendAsync(request);
+                var body = await response.Content.ReadAsStringAsync();
 
-            using var json = JsonDocument.Parse(body);
-            return ParseInbound(json.RootElement, emailId);
+                if (response.StatusCode == System.Net.HttpStatusCode.TooManyRequests && attempt < 3)
+                {
+                    var delay = response.Headers.RetryAfter?.Delta ?? TimeSpan.FromSeconds(1 + attempt);
+                    logger.LogInformation("Resend rate limited fetching {EmailId}; retrying in {Delay}s", emailId, delay.TotalSeconds);
+                    await Task.Delay(delay);
+                    continue;
+                }
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    logger.LogWarning("Resend fetch received email failed ({Status}): {Body}", (int)response.StatusCode, body);
+                    return null;
+                }
+
+                using var json = JsonDocument.Parse(body);
+                return ParseInbound(json.RootElement, emailId);
+            }
         }
         catch (Exception ex)
         {
