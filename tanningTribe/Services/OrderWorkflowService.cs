@@ -51,7 +51,7 @@ public class OrderWorkflowService(StoreDbContext db, ReferralService referrals, 
 
         order.Status = OrderStatus.Paid;
         order.ApprovedUtc ??= DateTime.UtcNow;
-        order.WhatsAppSentUtc = null;
+        order.WhatsAppSentUtc = DateTime.UtcNow; // no customer message at this stage; the next one is the tracking info once shipped
 
         foreach (var item in order.Items)
         {
@@ -64,10 +64,9 @@ public class OrderWorkflowService(StoreDbContext db, ReferralService referrals, 
 
         await db.SaveChangesAsync();
         await referrals.RecordUseAsync(order.ReferralCodeUsed);
-        var referral = await referrals.GetOrCreateForOrderAsync(order);
-        await emails.SendPaidAsync(order, referral);
+        await referrals.GetOrCreateForOrderAsync(order);
 
-        return new(true, $"Order {order.OrderNumber} marked as paid and stock updated. Send the customer their referral code on WhatsApp.");
+        return new(true, $"Order {order.OrderNumber} marked as paid and stock updated. Create the Royal Mail label, then mark it as shipped to send the tracking info.");
     }
 
     public async Task<WorkflowResult> MarkShippedAsync(int orderId, string? trackingNumber = null)
@@ -88,8 +87,9 @@ public class OrderWorkflowService(StoreDbContext db, ReferralService referrals, 
         order.TrackingNumber = NormalizeTracking(trackingNumber);
         order.WhatsAppSentUtc = null;
         await db.SaveChangesAsync();
-        await emails.SendShippedAsync(order);
-        return new(true, $"Order {order.OrderNumber} marked as shipped. Let the customer know on WhatsApp.");
+        var referral = await db.ReferralCodes.FirstOrDefaultAsync(r => r.OwnerOrderId == order.Id);
+        await emails.SendShippedAsync(order, referral);
+        return new(true, $"Order {order.OrderNumber} marked as shipped. Send the customer the tracking info on WhatsApp.");
     }
 
     public async Task<WorkflowResult> UpdateTrackingAsync(int orderId, string? trackingNumber)

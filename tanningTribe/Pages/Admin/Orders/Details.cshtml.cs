@@ -37,9 +37,7 @@ public class DetailsModel(StoreDbContext db, WhatsAppService whatsApp, OrderWork
         }
         (MessageTitle, MessagePreview) = order.Status switch
         {
-            OrderStatus.PendingApproval or OrderStatus.Approved => ("Payment details", whatsApp.BuildApprovalMessage(order)),
-            OrderStatus.Paid => ("Payment received + referral code", whatsApp.BuildPaidMessage(order, Referral)),
-            OrderStatus.Shipped => ("Shipped notification", whatsApp.BuildShippedMessage(order)),
+            OrderStatus.Shipped => ("Shipped + tracking info", whatsApp.BuildShippedMessage(order, Referral)),
             OrderStatus.Rejected => ("Order declined", whatsApp.BuildRejectedMessage(order)),
             _ => ("Message", string.Empty)
         };

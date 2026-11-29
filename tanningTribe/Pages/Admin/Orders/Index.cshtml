@@ -39,7 +39,7 @@
                     <td><small><a href="https://wa.me/@o.WhatsAppNumber.TrimStart('+')" target="_blank" rel="noopener">@o.WhatsAppNumber</a></small></td>
                     <td>
                         <partial name="_OrderStatusBadge" model="o.Status" />
-                        @if (o.Status is not OrderStatus.Rejected && o.WhatsAppSentUtc is null)
+                        @if (o.Status is OrderStatus.Shipped && o.WhatsAppSentUtc is null)
                         {
                             <br /><small class="text-warning">WhatsApp not sent</small>
                         }

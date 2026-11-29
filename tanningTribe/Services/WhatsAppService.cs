@@ -152,6 +152,7 @@ public partial class WhatsAppService(
         sb.AppendLine($"Hi! I've just placed an order on Tanned & Toned 🌴");
         sb.AppendLine();
         sb.AppendLine($"*Name:* {order.CustomerName}");
+        sb.AppendLine($"*Address:* {order.ShippingAddress.Replace("\r", string.Empty).Replace("\n", ", ")}");
         sb.AppendLine();
         sb.AppendLine("*My order:*");
         foreach (var item in order.Items)
@@ -174,15 +175,21 @@ public partial class WhatsAppService(
         return sb.ToString();
     }
 
-    public string BuildShippedMessage(Order order)
+    public string BuildShippedMessage(Order order, ReferralCode? referral = null)
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"Hi {FirstName(order.CustomerName)}! 📦 Your Tanned & Toned order has been shipped with Royal Mail and is on its way to you.");
+        sb.AppendLine($"Hi {FirstName(order.CustomerName)}! 📦 Thanks for your payment – your Tanned & Toned order has been shipped with Royal Mail and is on its way to you.");
         if (TrackingUrl(order) is { } url)
         {
             sb.AppendLine();
             sb.AppendLine($"Tracking reference: *{order.TrackingNumber}*");
             sb.AppendLine($"Track it here: {url}");
+        }
+        if (referral is not null)
+        {
+            sb.AppendLine();
+            sb.AppendLine($"Here's your personal Friends & Family code: *{referral.Code}*");
+            sb.AppendLine($"Share it with friends – anyone who uses it gets {referral.DiscountPercent}% off their order at tannedandtoned.co.uk.");
         }
         sb.AppendLine();
         sb.AppendLine("Enjoy your glow! ✨");

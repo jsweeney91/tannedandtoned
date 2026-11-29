@@ -27,8 +27,8 @@ public class OrderEmailService(
     public Task SendPaidAsync(Order order, ReferralCode? referral) =>
         SendAsync(order, $"Payment received for order {order.OrderNumber}", messages.BuildPaidMessage(order, referral), showItems: false);
 
-    public Task SendShippedAsync(Order order) =>
-        SendAsync(order, $"Order {order.OrderNumber} has shipped", messages.BuildShippedMessage(order), showItems: true);
+    public Task SendShippedAsync(Order order, ReferralCode? referral = null) =>
+        SendAsync(order, $"Your Tanned & Toned order has shipped", messages.BuildShippedMessage(order, referral), showItems: true);
 
     public Task SendRejectedAsync(Order order) =>
         SendAsync(order, $"Order {order.OrderNumber} – update", messages.BuildRejectedMessage(order), showItems: false);
