@@ -10,7 +10,7 @@
     <div class="col-lg-7">
         <div class="bg-white rounded-4 p-4">
             <div class="alert alert-info py-2 small mb-4">
-                <strong>How it works:</strong> place your order and we'll review it. Once approved, you'll get a WhatsApp message with your order summary and payment details. Nothing is charged now.
+                <strong>How it works:</strong> place your order and WhatsApp will open with your order details ready to send to us. We'll reply with payment details, and your order ships as soon as payment is received. Nothing is charged now.
             </div>
             <form method="post">
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
@@ -74,7 +74,7 @@
                 <span>Total</span>
                 <span>@Model.Total.ToString("C")</span>
             </div>
-            <p class="text-muted small mt-2 mb-0">Any referral discount is applied once your order is approved.</p>
+            <p class="text-muted small mt-2 mb-0">Any referral discount is already included in your total.</p>
         </div>
     </div>
 </div>
