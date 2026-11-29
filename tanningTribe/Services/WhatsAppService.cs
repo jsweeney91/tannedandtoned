@@ -54,12 +54,12 @@ public partial class WhatsAppService(
     /// <summary>Sent while an order is awaiting approval. Deliberately contains no payment details.</summary>
     public string BuildReceivedMessage(Order order)
     {
-        return $"Hi {FirstName(order.CustomerName)}! 🌴 Thanks for your Tanned & Toned order *{order.OrderNumber}*. We're just reviewing it and will message you shortly with payment details once it's approved. ✨\n\n– Tanned & Toned by Tan Tribe";
+        return $"Hi {FirstName(order.CustomerName)}! 🌴 Thanks for your Tanned & Toned order. We'll message you shortly with payment details. ✨\n\n– Tanned & Toned by Tan Tribe";
     }
 
     public string BuildRejectedMessage(Order order)
     {
-        return $"Hi {FirstName(order.CustomerName)}, unfortunately we're unable to fulfil your Tanned & Toned order *{order.OrderNumber}* at this time. No payment has been taken. If you have any questions just reply to this message.\n\n– Tanned & Toned by Tan Tribe";
+        return $"Hi {FirstName(order.CustomerName)}, unfortunately we're unable to fulfil your Tanned & Toned order at this time. No payment has been taken. If you have any questions just reply to this message.\n\n– Tanned & Toned by Tan Tribe";
     }
 
     public string BuildApprovalMessage(Order order)
@@ -67,7 +67,7 @@ public partial class WhatsAppService(
         var sb = new StringBuilder();
         sb.AppendLine($"Hi {FirstName(order.CustomerName)}! 🌴✨");
         sb.AppendLine();
-        sb.AppendLine($"Great news – your Tanned & Toned order *{order.OrderNumber}* has been approved.");
+        sb.AppendLine("Thanks for your Tanned & Toned order – here's everything you need to pay.");
         sb.AppendLine();
         sb.AppendLine("*Your order:*");
         foreach (var item in order.Items)
@@ -96,7 +96,7 @@ public partial class WhatsAppService(
         {
             sb.AppendLine($"IBAN: {_pay.Iban}");
         }
-        sb.AppendLine($"Reference: *{order.OrderNumber}*");
+        sb.AppendLine($"Reference: *{FirstName(order.CustomerName)}*");
 
         if (!string.IsNullOrWhiteSpace(_pay.PayPalEmail))
         {
@@ -123,7 +123,7 @@ public partial class WhatsAppService(
         var sb = new StringBuilder();
         sb.AppendLine($"Thanks {FirstName(order.CustomerName)}! 💛");
         sb.AppendLine();
-        sb.AppendLine($"We've received your payment for order *{order.OrderNumber}* and it's being packed now.");
+        sb.AppendLine("We've received your payment and your order is being packed now.");
         if (referral is not null)
         {
             sb.AppendLine();
@@ -140,10 +140,44 @@ public partial class WhatsAppService(
     public static string? TrackingUrl(Order order) =>
         string.IsNullOrWhiteSpace(order.TrackingNumber) ? null : $"https://www.royalmail.com/track-your-item#/tracking-results/{order.TrackingNumber}";
 
+    public bool HasBusinessNumber => !string.IsNullOrWhiteSpace(_wa.BusinessNumber);
+
+    /// <summary>Link the customer taps after checkout to send their order details to the business WhatsApp.</summary>
+    public string? BuildCustomerOrderLink(Order order) =>
+        HasBusinessNumber ? BuildLink(_wa.BusinessNumber, BuildCustomerOrderMessage(order)) : null;
+
+    public string BuildCustomerOrderMessage(Order order)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine($"Hi! I've just placed an order on Tanned & Toned 🌴");
+        sb.AppendLine();
+        sb.AppendLine($"*Name:* {order.CustomerName}");
+        sb.AppendLine();
+        sb.AppendLine("*My order:*");
+        foreach (var item in order.Items)
+        {
+            sb.AppendLine($"• {item.ProductName} × {item.Quantity} – {(item.UnitPrice * item.Quantity):C}");
+        }
+
+        if (order.DiscountAmount > 0)
+        {
+            sb.AppendLine($"• Referral discount ({order.ReferralCodeUsed}) – -{order.DiscountAmount:C}");
+        }
+
+        if (order.PostageAmount > 0)
+        {
+            sb.AppendLine($"• Postage – {order.PostageAmount:C}");
+        }
+
+        sb.AppendLine();
+        sb.Append($"*Total: {order.Total:C}*");
+        return sb.ToString();
+    }
+
     public string BuildShippedMessage(Order order)
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"Hi {FirstName(order.CustomerName)}! 📦 Your Tanned & Toned order *{order.OrderNumber}* has been shipped with Royal Mail and is on its way to you.");
+        sb.AppendLine($"Hi {FirstName(order.CustomerName)}! 📦 Your Tanned & Toned order has been shipped with Royal Mail and is on its way to you.");
         if (TrackingUrl(order) is { } url)
         {
             sb.AppendLine();

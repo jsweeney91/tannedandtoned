@@ -7,8 +7,18 @@
 <div class="bg-white rounded-4 p-5 text-center">
     <p class="brand-tagline mb-2">Order received</p>
     <h1 class="mb-3">Thank you, @Model.Order.CustomerName!</h1>
-    <p class="lead">Your order <strong>@Model.Order.OrderNumber</strong> is awaiting approval.</p>
-    <p class="text-muted">Once we've reviewed it, we'll send a WhatsApp message to <strong>@Model.Order.WhatsAppNumber</strong> with your order summary and payment details. Please use <strong>@Model.Order.OrderNumber</strong> as your bank transfer reference. Keep an eye on your phone! 💛</p>
+    <p class="lead">We've got your order!</p>
+    @if (Model.WhatsAppLink is not null)
+    {
+        <p class="text-muted">Tap the button below to send us your order details on WhatsApp – we'll reply with payment details, and your order ships as soon as payment is received. 💛</p>
+        <a href="@Model.WhatsAppLink" target="_blank" rel="noopener" class="btn btn-success btn-lg rounded-pill px-4 mt-2">
+            Send my order on WhatsApp
+        </a>
+    }
+    else
+    {
+        <p class="text-muted">We'll send a WhatsApp message to <strong>@Model.Order.WhatsAppNumber</strong> with your order summary and payment details. Keep an eye on your phone! 💛</p>
+    }
 
     <div class="mx-auto text-start mt-4" style="max-width: 480px">
         @foreach (var item in Model.Order.Items)

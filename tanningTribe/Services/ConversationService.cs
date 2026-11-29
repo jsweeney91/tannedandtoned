@@ -142,26 +142,28 @@ public partial class ConversationService(StoreDbContext db, ResendService resend
         }
     }
 
-    /// <summary>Re-fetches the body for inbound messages that were stored without one (e.g. the Resend fetch failed during the webhook).</summary>
-    public async Task BackfillMissingBodiesAsync(Conversation conversation)
+    /// <summary>Re-fetches the body for inbound messages that were stored without one (e.g. the Resend fetch failed during the webhook). Returns errors encountered, if any.</summary>
+    public async Task<List<string>> BackfillMissingBodiesAsync(Conversation conversation, bool force = false)
     {
+        var errors = new List<string>();
         var missing = conversation.Messages
             .Where(m => m.Direction == MessageDirection.Inbound
                 && !string.IsNullOrEmpty(m.ResendEmailId)
-                && string.IsNullOrWhiteSpace(m.TextBody)
-                && string.IsNullOrWhiteSpace(m.HtmlBody))
+                && (force || (string.IsNullOrWhiteSpace(m.TextBody) && string.IsNullOrWhiteSpace(m.HtmlBody))))
             .ToList();
         if (missing.Count == 0)
         {
-            return;
+            return errors;
         }
 
         var changed = false;
         foreach (var message in missing)
         {
-            var email = await resend.GetReceivedAsync(message.ResendEmailId!);
+            var result = await resend.GetReceivedDetailedAsync(message.ResendEmailId!);
+            var email = result.Email;
             if (email is null || (string.IsNullOrWhiteSpace(email.Text) && string.IsNullOrWhiteSpace(email.Html)))
             {
+                errors.Add($"{message.SentUtc.ToLocalTime():dd MMM HH:mm} ({message.ResendEmailId}): {result.Error ?? "no content"}");
                 continue;
             }
 
@@ -177,6 +179,8 @@ public partial class ConversationService(StoreDbContext db, ResendService resend
         {
             await db.SaveChangesAsync();
         }
+
+        return errors;
     }
 
     private async Task<Conversation?> FindThreadAsync(string? inReplyTo, string fromAddress, string subject)

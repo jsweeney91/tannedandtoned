@@ -8,12 +8,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mt-2 mb-4">
     <h1 class="h3 mb-0">Order @Model.Order.OrderNumber <partial name="_OrderStatusBadge" model="Model.Order.Status" /></h1>
     <div class="d-flex flex-wrap gap-2">
-        @if (Model.Order.Status == OrderStatus.PendingApproval)
-        {
-            <form method="post" asp-page-handler="Approve"><button class="btn btn-brand btn-sm">Approve</button></form>
-            <form method="post" asp-page-handler="Reject" onsubmit="return confirm('Reject this order?');"><button class="btn btn-outline-danger btn-sm">Reject</button></form>
-        }
-        @if (Model.Order.Status == OrderStatus.Approved)
+        @if (Model.Order.Status is OrderStatus.Approved or OrderStatus.PendingApproval)
         {
             <form method="post" asp-page-handler="MarkPaid"><button class="btn btn-brand btn-sm">Mark as paid</button></form>
             <form method="post" asp-page-handler="Reject" onsubmit="return confirm('Reject this order?');"><button class="btn btn-outline-danger btn-sm">Reject</button></form>
@@ -40,11 +35,11 @@
 {
     <div class="alert alert-danger py-2">@err</div>
 }
-@if (Model.Order.Status == OrderStatus.PendingApproval)
+@if (Model.Order.Status is OrderStatus.Approved or OrderStatus.PendingApproval)
 {
-    <div class="alert alert-info py-2">Bank details are only shown after you <strong>Approve</strong> this order. The optional message below just lets the customer know you've received it.</div>
+    <div class="alert alert-info py-2">Waiting for the customer to pay. Once the money has landed, click <strong>Mark as paid</strong> – you can then create the Royal Mail label.</div>
 }
-@if (Model.Order.Status is not OrderStatus.PendingApproval and not OrderStatus.Rejected && Model.Order.WhatsAppSentUtc is null)
+@if (Model.Order.Status is not OrderStatus.Rejected && Model.Order.WhatsAppSentUtc is null)
 {
     <div class="alert alert-warning py-2"><strong>Next step:</strong> send the customer the WhatsApp message below, then tick <em>Mark as sent</em>.</div>
 }
@@ -89,7 +84,7 @@
                 <div class="d-flex flex-wrap gap-2">
                     <button type="button" class="btn btn-outline-gold btn-sm" onclick="navigator.clipboard.writeText(document.getElementById('waPreview').innerText);this.textContent='Copied!'">Copy</button>
                     <a class="btn btn-brand btn-sm" target="_blank" rel="noopener" href="@Model.WhatsAppLink">Open in WhatsApp</a>
-                    @if (Model.Order.Status is not OrderStatus.PendingApproval and not OrderStatus.Rejected)
+                    @if (Model.Order.Status is not OrderStatus.Rejected)
                     {
                         <form method="post" asp-page-handler="MarkSent" class="d-inline">
                             <button class="btn btn-sm @(Model.Order.WhatsAppSentUtc is null ? "btn-outline-success" : "btn-success")">
@@ -196,7 +191,6 @@
         <div class="bg-white rounded-4 p-3">
             <h2 class="h6">Timeline</h2>
             <p class="small mb-1"><span class="text-muted">Placed:</span> @Model.Order.CreatedUtc.ToLocalTime().ToString("dd MMM yyyy HH:mm")</p>
-            <p class="small mb-1"><span class="text-muted">Approved:</span> @(Model.Order.ApprovedUtc?.ToLocalTime().ToString("dd MMM yyyy HH:mm") ?? "—")</p>
             <p class="small mb-1"><span class="text-muted">Shipped:</span> @(Model.Order.ShippedUtc?.ToLocalTime().ToString("dd MMM yyyy HH:mm") ?? "—")</p>
             @if (Model.Order.Status == OrderStatus.Shipped)
             {

@@ -39,9 +39,28 @@ public class ThreadModel(StoreDbContext db, ConversationService conversations, R
             .ToDictionary(g => g.Key, g => g.Select(x => x.Info).ToList());
 
         Conversation = conversation;
-        await conversations.BackfillMissingBodiesAsync(conversation);
+        BackfillErrors = await conversations.BackfillMissingBodiesAsync(conversation);
         await conversations.MarkReadAsync(conversation);
         return Page();
+    }
+
+    public List<string> BackfillErrors { get; set; } = [];
+
+    public async Task<IActionResult> OnPostRefetchAsync(int id)
+    {
+        var conversation = await db.Conversations
+            .Include(c => c.Messages)
+            .FirstOrDefaultAsync(c => c.Id == id);
+        if (conversation is null)
+        {
+            return NotFound();
+        }
+
+        var errors = await conversations.BackfillMissingBodiesAsync(conversation, force: true);
+        TempData[errors.Count == 0 ? "Message" : "Error"] = errors.Count == 0
+            ? "Messages re-fetched from Resend."
+            : string.Join(" | ", errors);
+        return RedirectToPage(new { id });
     }
 
     public async Task<IActionResult> OnGetAttachmentAsync(int id, int attachmentId, bool download = false)

@@ -94,7 +94,8 @@ public class IndexModel(StoreDbContext db, CartService cart, ReferralService ref
             DiscountAmount = discount,
             PostageAmount = Postage,
             ReferralCodeUsed = referral?.Code,
-            Status = OrderStatus.PendingApproval,
+            Status = OrderStatus.Approved,
+            ApprovedUtc = DateTime.UtcNow,
             Items = Items.Select(i => new OrderItem
             {
                 ProductId = i.ProductId,

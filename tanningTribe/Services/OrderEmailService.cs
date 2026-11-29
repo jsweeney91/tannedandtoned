@@ -19,10 +19,10 @@ public class OrderEmailService(
     private readonly EmailSettings _email = emailOptions.Value;
 
     public Task SendReceivedAsync(Order order) =>
-        SendAsync(order, $"Order {order.OrderNumber} received – Tanned & Toned", messages.BuildReceivedMessage(order), showItems: true);
+        SendAsync(order, $"Your Tanned & Toned order – payment details", messages.BuildApprovalMessage(order), showItems: true);
 
     public Task SendApprovedAsync(Order order) =>
-        SendAsync(order, $"Order {order.OrderNumber} approved – payment details", messages.BuildApprovalMessage(order), showItems: true);
+        SendAsync(order, $"Your Tanned & Toned order – payment details", messages.BuildApprovalMessage(order), showItems: true);
 
     public Task SendPaidAsync(Order order, ReferralCode? referral) =>
         SendAsync(order, $"Payment received for order {order.OrderNumber}", messages.BuildPaidMessage(order, referral), showItems: false);

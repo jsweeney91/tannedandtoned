@@ -17,7 +17,7 @@ public class IndexModel(StoreDbContext db, OrderWorkflowService workflow) : Page
 
     public async Task OnGetAsync()
     {
-        PendingCount = await db.Orders.CountAsync(o => o.Status == OrderStatus.PendingApproval);
+        PendingCount = await db.Orders.CountAsync(o => o.Status == OrderStatus.Approved || o.Status == OrderStatus.PendingApproval);
 
         var query = db.Orders.Include(o => o.Items).AsQueryable();
         if (Status is not null)
@@ -28,7 +28,6 @@ public class IndexModel(StoreDbContext db, OrderWorkflowService workflow) : Page
         Orders = await query.OrderByDescending(o => o.CreatedUtc).Take(200).ToListAsync();
     }
 
-    public Task<IActionResult> OnPostApproveAsync(int id) => RunAsync(id, workflow.ApproveAsync(id));
     public Task<IActionResult> OnPostRejectAsync(int id) => RunAsync(id, workflow.RejectAsync(id), stay: true);
     public Task<IActionResult> OnPostMarkPaidAsync(int id) => RunAsync(id, workflow.MarkPaidAsync(id));
     public Task<IActionResult> OnPostMarkShippedAsync(int id, string? trackingNumber) => RunAsync(id, workflow.MarkShippedAsync(id, trackingNumber));

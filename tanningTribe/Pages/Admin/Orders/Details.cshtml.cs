@@ -37,8 +37,7 @@ public class DetailsModel(StoreDbContext db, WhatsAppService whatsApp, OrderWork
         }
         (MessageTitle, MessagePreview) = order.Status switch
         {
-            OrderStatus.PendingApproval => ("Order received (no payment details)", whatsApp.BuildReceivedMessage(order)),
-            OrderStatus.Approved => ("Approved + payment details", whatsApp.BuildApprovalMessage(order)),
+            OrderStatus.PendingApproval or OrderStatus.Approved => ("Payment details", whatsApp.BuildApprovalMessage(order)),
             OrderStatus.Paid => ("Payment received + referral code", whatsApp.BuildPaidMessage(order, Referral)),
             OrderStatus.Shipped => ("Shipped notification", whatsApp.BuildShippedMessage(order)),
             OrderStatus.Rejected => ("Order declined", whatsApp.BuildRejectedMessage(order)),
@@ -48,7 +47,6 @@ public class DetailsModel(StoreDbContext db, WhatsAppService whatsApp, OrderWork
         return Page();
     }
 
-    public Task<IActionResult> OnPostApproveAsync(int id) => RunAsync(id, workflow.ApproveAsync(id));
     public Task<IActionResult> OnPostRejectAsync(int id) => RunAsync(id, workflow.RejectAsync(id));
     public Task<IActionResult> OnPostReopenAsync(int id) => RunAsync(id, workflow.ReopenAsync(id));
     public Task<IActionResult> OnPostMarkPaidAsync(int id) => RunAsync(id, workflow.MarkPaidAsync(id));

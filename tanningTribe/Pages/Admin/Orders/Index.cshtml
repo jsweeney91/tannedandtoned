@@ -8,8 +8,7 @@
     <h1 class="h3 mb-0">Orders</h1>
     <div class="btn-group btn-group-sm" role="group">
         <a asp-page="/Admin/Orders/Index" class="btn @(Model.Status is null ? "btn-brand" : "btn-outline-gold")">All</a>
-        <a asp-page="/Admin/Orders/Index" asp-route-status="PendingApproval" class="btn @(Model.Status == OrderStatus.PendingApproval ? "btn-brand" : "btn-outline-gold")">Pending approval @(Model.PendingCount > 0 ? $"({Model.PendingCount})" : "")</a>
-        <a asp-page="/Admin/Orders/Index" asp-route-status="Approved" class="btn @(Model.Status == OrderStatus.Approved ? "btn-brand" : "btn-outline-gold")">Awaiting payment</a>
+        <a asp-page="/Admin/Orders/Index" asp-route-status="Approved" class="btn @(Model.Status == OrderStatus.Approved ? "btn-brand" : "btn-outline-gold")">Awaiting payment @(Model.PendingCount > 0 ? $"({Model.PendingCount})" : "")</a>
         <a asp-page="/Admin/Orders/Index" asp-route-status="Paid" class="btn @(Model.Status == OrderStatus.Paid ? "btn-brand" : "btn-outline-gold")">To ship</a>
         <a asp-page="/Admin/Orders/Index" asp-route-status="Shipped" class="btn @(Model.Status == OrderStatus.Shipped ? "btn-brand" : "btn-outline-gold")">Shipped</a>
         <a asp-page="/Admin/Orders/Index" asp-route-status="Rejected" class="btn @(Model.Status == OrderStatus.Rejected ? "btn-brand" : "btn-outline-gold")">Rejected</a>
@@ -33,14 +32,14 @@
         <tbody>
             @foreach (var o in Model.Orders)
             {
-                <tr class="@(o.Status == OrderStatus.PendingApproval ? "table-active" : "")">
+                <tr class="@(o.Status is OrderStatus.Approved or OrderStatus.PendingApproval ? "table-active" : "")">
                     <td><a asp-page="/Admin/Orders/Details" asp-route-id="@o.Id"><strong>@o.OrderNumber</strong></a></td>
                     <td class="text-nowrap">@o.CreatedUtc.ToLocalTime().ToString("dd MMM yyyy")<br /><small class="text-muted">@o.CreatedUtc.ToLocalTime().ToString("HH:mm")</small></td>
                     <td>@o.CustomerName<br /><small class="text-muted">@o.CustomerEmail</small></td>
                     <td><small><a href="https://wa.me/@o.WhatsAppNumber.TrimStart('+')" target="_blank" rel="noopener">@o.WhatsAppNumber</a></small></td>
                     <td>
                         <partial name="_OrderStatusBadge" model="o.Status" />
-                        @if (o.Status is not OrderStatus.PendingApproval and not OrderStatus.Rejected && o.WhatsAppSentUtc is null)
+                        @if (o.Status is not OrderStatus.Rejected && o.WhatsAppSentUtc is null)
                         {
                             <br /><small class="text-warning">WhatsApp not sent</small>
                         }
@@ -50,19 +49,13 @@
                         <br /><small class="text-muted">@o.Items.Sum(i => i.Quantity) item@(o.Items.Sum(i => i.Quantity) == 1 ? "" : "s")@(o.ReferralCodeUsed is null ? "" : $" · {o.ReferralCodeUsed}")</small>
                     </td>
                     <td class="text-end text-nowrap">
-                        @if (o.Status == OrderStatus.PendingApproval)
-                        {
-                            <form method="post" asp-page-handler="Approve" asp-route-id="@o.Id" asp-route-status="@Model.Status" class="d-inline">
-                                <button class="btn btn-brand btn-sm">Approve</button>
-                            </form>
-                            <form method="post" asp-page-handler="Reject" asp-route-id="@o.Id" asp-route-status="@Model.Status" class="d-inline" onsubmit="return confirm('Reject order @(o.OrderNumber)?');">
-                                <button class="btn btn-outline-danger btn-sm">Reject</button>
-                            </form>
-                        }
-                        else if (o.Status == OrderStatus.Approved)
+                        @if (o.Status is OrderStatus.Approved or OrderStatus.PendingApproval)
                         {
                             <form method="post" asp-page-handler="MarkPaid" asp-route-id="@o.Id" asp-route-status="@Model.Status" class="d-inline">
                                 <button class="btn btn-brand btn-sm">Mark paid</button>
+                            </form>
+                            <form method="post" asp-page-handler="Reject" asp-route-id="@o.Id" asp-route-status="@Model.Status" class="d-inline" onsubmit="return confirm('Reject order @(o.OrderNumber)?');">
+                                <button class="btn btn-outline-danger btn-sm">Reject</button>
                             </form>
                         }
                         else if (o.Status == OrderStatus.Paid)

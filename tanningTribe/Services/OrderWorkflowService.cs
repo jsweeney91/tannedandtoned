@@ -8,27 +8,6 @@ public record WorkflowResult(bool Success, string Message);
 
 public class OrderWorkflowService(StoreDbContext db, ReferralService referrals, OrderEmailService emails)
 {
-    public async Task<WorkflowResult> ApproveAsync(int orderId)
-    {
-        var order = await LoadAsync(orderId);
-        if (order is null)
-        {
-            return new(false, "Order not found.");
-        }
-
-        if (order.Status != OrderStatus.PendingApproval)
-        {
-            return new(false, $"Order {order.OrderNumber} is not pending approval.");
-        }
-
-        order.Status = OrderStatus.Approved;
-        order.ApprovedUtc = DateTime.UtcNow;
-        order.WhatsAppSentUtc = null;
-        await db.SaveChangesAsync();
-        await emails.SendApprovedAsync(order);
-        return new(true, $"Order {order.OrderNumber} approved. Now send the customer their payment details on WhatsApp.");
-    }
-
     public async Task<WorkflowResult> RejectAsync(int orderId)
     {
         var order = await LoadAsync(orderId);
@@ -51,9 +30,10 @@ public class OrderWorkflowService(StoreDbContext db, ReferralService referrals, 
             return new(false, "Order not found.");
         }
 
-        order.Status = OrderStatus.PendingApproval;
+        order.Status = OrderStatus.Approved;
+        order.ApprovedUtc ??= DateTime.UtcNow;
         await db.SaveChangesAsync();
-        return new(true, $"Order {order.OrderNumber} reopened.");
+        return new(true, $"Order {order.OrderNumber} reopened and awaiting payment.");
     }
 
     public async Task<WorkflowResult> MarkPaidAsync(int orderId)
@@ -64,12 +44,13 @@ public class OrderWorkflowService(StoreDbContext db, ReferralService referrals, 
             return new(false, "Order not found.");
         }
 
-        if (order.Status != OrderStatus.Approved)
+        if (order.Status is not (OrderStatus.Approved or OrderStatus.PendingApproval))
         {
-            return new(false, $"Order {order.OrderNumber} must be approved before it can be marked as paid.");
+            return new(false, $"Order {order.OrderNumber} is not awaiting payment.");
         }
 
         order.Status = OrderStatus.Paid;
+        order.ApprovedUtc ??= DateTime.UtcNow;
         order.WhatsAppSentUtc = null;
 
         foreach (var item in order.Items)

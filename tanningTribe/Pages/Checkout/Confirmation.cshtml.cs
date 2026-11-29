@@ -3,14 +3,16 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using tanningTribe.Data;
 using tanningTribe.Models;
+using tanningTribe.Services;
 
 namespace tanningTribe.Pages.Checkout;
 
-public class ConfirmationModel(StoreDbContext db) : PageModel
+public class ConfirmationModel(StoreDbContext db, WhatsAppService whatsApp) : PageModel
 {
     private const string RecentOrdersKey = "RecentOrderIds";
 
     public Order Order { get; private set; } = default!;
+    public string? WhatsAppLink { get; private set; }
 
     public async Task<IActionResult> OnGetAsync(int id)
     {
@@ -29,6 +31,7 @@ public class ConfirmationModel(StoreDbContext db) : PageModel
         }
 
         Order = order;
+        WhatsAppLink = whatsApp.BuildCustomerOrderLink(order);
         return Page();
     }
 

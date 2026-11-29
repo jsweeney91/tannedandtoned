@@ -9,6 +9,8 @@ namespace tanningTribe.Services;
 
 public record ResendSendResult(bool Success, string Message, string? EmailId = null);
 
+public record ResendFetchResult(ResendInboundEmail? Email, string? Error);
+
 public record ResendAttachmentInfo(string Id, string FileName, string ContentType, string? ContentId, long Size, string? DownloadUrl);
 
 public record ResendInboundEmail(
@@ -82,13 +84,16 @@ public class ResendService(HttpClient http, IOptions<EmailSettings> options, ILo
         }
     }
 
-    public async Task<ResendInboundEmail?> GetReceivedAsync(string emailId)
+    public async Task<ResendInboundEmail?> GetReceivedAsync(string emailId) => (await GetReceivedDetailedAsync(emailId)).Email;
+
+    public async Task<ResendFetchResult> GetReceivedDetailedAsync(string emailId)
     {
         try
         {
             for (var attempt = 0; ; attempt++)
             {
-                using var request = BuildRequest(HttpMethod.Get, $"emails/receiving/{Uri.EscapeDataString(emailId)}");
+                // cid format keeps inline images as cid: references (mapped to stored attachments) instead of inlining huge base64 data URIs
+                using var request = BuildRequest(HttpMethod.Get, $"emails/receiving/{Uri.EscapeDataString(emailId)}?html_format=cid");
                 using var response = await http.SendAsync(request);
                 var body = await response.Content.ReadAsStringAsync();
 
@@ -103,19 +108,28 @@ public class ResendService(HttpClient http, IOptions<EmailSettings> options, ILo
                 if (!response.IsSuccessStatusCode)
                 {
                     logger.LogWarning("Resend fetch received email failed ({Status}): {Body}", (int)response.StatusCode, body);
-                    return null;
+                    return new(null, $"Resend returned {(int)response.StatusCode}: {Truncate(body, 300)}");
                 }
 
                 using var json = JsonDocument.Parse(body);
-                return ParseInbound(json.RootElement, emailId);
+                var email = ParseInbound(json.RootElement, emailId);
+                if (string.IsNullOrWhiteSpace(email.Text) && string.IsNullOrWhiteSpace(email.Html))
+                {
+                    logger.LogWarning("Resend returned no text/html for {EmailId}. Keys: {Keys}", emailId, string.Join(",", json.RootElement.EnumerateObject().Select(p => p.Name)));
+                    return new(email, $"Resend returned the email but with no text/html body (fields: {string.Join(", ", json.RootElement.EnumerateObject().Select(p => p.Name))})");
+                }
+
+                return new(email, null);
             }
         }
         catch (Exception ex)
         {
             logger.LogError(ex, "Resend fetch received email threw");
-            return null;
+            return new(null, $"Fetch failed: {ex.Message}");
         }
     }
+
+    private static string Truncate(string s, int max) => s.Length <= max ? s : s[..max] + "…";
 
     public static ResendInboundEmail ParseInbound(JsonElement data, string? fallbackId = null)
     {

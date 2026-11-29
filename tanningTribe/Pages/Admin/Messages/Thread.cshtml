@@ -29,6 +29,21 @@
 {
     <div class="alert alert-danger py-2">@err</div>
 }
+@if (Model.BackfillErrors.Count > 0)
+{
+    <div class="alert alert-warning py-2 small">
+        <strong>Could not load content from Resend:</strong>
+        <ul class="mb-0">
+            @foreach (var e in Model.BackfillErrors)
+            {
+                <li>@e</li>
+            }
+        </ul>
+    </div>
+}
+<form method="post" asp-page-handler="Refetch" class="mb-3">
+    <button class="btn btn-outline-gold btn-sm">Re-fetch content from Resend</button>
+</form>
 
 <div class="row g-4">
     <div class="col-lg-8">
