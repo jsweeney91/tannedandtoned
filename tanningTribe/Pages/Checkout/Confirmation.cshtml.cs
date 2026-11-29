@@ -7,7 +7,7 @@ using tanningTribe.Services;
 
 namespace tanningTribe.Pages.Checkout;
 
-public class ConfirmationModel(StoreDbContext db, WhatsAppService whatsApp) : PageModel
+public class ConfirmationModel(StoreDbContext db, WhatsAppService whatsApp, ILogger<ConfirmationModel> logger) : PageModel
 {
     private const string RecentOrdersKey = "RecentOrderIds";
 
@@ -32,6 +32,10 @@ public class ConfirmationModel(StoreDbContext db, WhatsAppService whatsApp) : Pa
 
         Order = order;
         WhatsAppLink = whatsApp.BuildCustomerOrderLink(order);
+        if (WhatsAppLink is null)
+        {
+            logger.LogWarning("WhatsApp:BusinessNumber is not configured; customer WhatsApp hand-off skipped for order {OrderNumber}", order.OrderNumber);
+        }
         return Page();
     }
 

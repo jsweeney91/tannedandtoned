@@ -51,19 +51,13 @@
     <a asp-page="/Shop/Index" class="btn btn-brand mt-4">Continue Shopping</a>
 </div>
 
-@if (Model.WhatsAppLink is not null)
-{
-    @section Scripts {
+@section Scripts {
+    @if (Model.WhatsAppLink is not null)
+    {
         <script>
-            (function () {
-                var link = document.getElementById('waOrderLink');
-                if (!link) { return; }
-                var opened = window.open(link.href, '_blank');
-                if (!opened) {
-                    // popup blocked - fall back to navigating in the same tab
-                    window.location.href = link.href;
-                }
-            })();
+            // Navigate straight to WhatsApp (window.open is blocked after a redirect). On mobile this opens the app;
+            // the browser back button returns the customer to this confirmation page.
+            setTimeout(function () { window.location.href = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.WhatsAppLink)); }, 600);
         </script>
     }
 }
