@@ -9,9 +9,6 @@
 <div class="row g-4">
     <div class="col-lg-7">
         <div class="bg-white rounded-4 p-4">
-            <div class="alert alert-info py-2 small mb-4">
-                <strong>How it works:</strong> place your order and WhatsApp will open with your order details ready to send to us. We'll reply with payment details, and your order ships as soon as payment is received. Nothing is charged now.
-            </div>
             <form method="post">
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                 <div class="mb-3">
@@ -29,7 +26,7 @@
                         <label asp-for="Input.WhatsAppNumber" class="form-label">WhatsApp number</label>
                         <input asp-for="Input.WhatsAppNumber" class="form-control" placeholder="07123 456789" autocomplete="tel" />
                         <span asp-validation-for="Input.WhatsAppNumber" class="text-danger"></span>
-                        <div class="form-text">We'll send your payment details here.</div>
+                        <div class="form-text">We'll reply to you here on WhatsApp.</div>
                     </div>
                 </div>
                 <div class="mb-3">
