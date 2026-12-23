@@ -113,6 +113,34 @@ if (app.Environment.IsDevelopment())
 
 app.UseRouting();
 
+// Store closed: public pages return a "back soon" notice while /Admin, webhooks and static files keep working.
+// Reopen by setting Store__Closed=false.
+if (app.Configuration.GetValue("Store:Closed", true))
+{
+    app.Use(async (context, next) =>
+    {
+        var page = context.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.Mvc.RazorPages.PageActionDescriptor>();
+        if (page is null
+            || page.ViewEnginePath.StartsWith("/Admin/", StringComparison.OrdinalIgnoreCase)
+            || page.ViewEnginePath.Equals("/Error", StringComparison.OrdinalIgnoreCase))
+        {
+            await next();
+            return;
+        }
+
+        context.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+        context.Response.Headers.CacheControl = "no-store";
+        context.Response.ContentType = "text/html; charset=utf-8";
+        await context.Response.WriteAsync("""
+            <!DOCTYPE html>
+            <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Back soon - Tanned &amp; Toned</title></head>
+            <body style="font-family:sans-serif;text-align:center;padding:20vh 1.5rem">
+            <h1>Back soon</h1></body></html>
+            """);
+    });
+}
+
 app.UseSession();
 app.UseAuthentication();
 app.UseAuthorization();
